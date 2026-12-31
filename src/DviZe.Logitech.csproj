@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Kwerty.DviZe.Logitech</RootNamespace>
+    <Version>1.0.0.0</Version>
+    <Copyright>Copyright (c) 2026 Kwerty</Copyright>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DviZe.Common\src\DviZe.Common.csproj" />
+    <ProjectReference Include="..\..\DviZe.Hid.Win\src\DviZe.Hid\DviZe.Hid.csproj" />
+  </ItemGroup>
+
+</Project>
