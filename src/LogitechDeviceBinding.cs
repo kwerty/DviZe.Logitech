@@ -9,6 +9,7 @@ using Kwerty.DviZe.Workers;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -95,6 +96,7 @@ internal abstract class LogitechDeviceBinding : Worker
                     break;
                 }
                 catch (LogitechException ex) when (ex.InnerException is HidAccessConflictException
+                    || ex.InnerException is IOException // This would usually indicate a device is being dismounted, but it may be recoverable.
                     || ex is HidPPDeviceErrorException { Error: HidPPDeviceError.ConnectFail }
                     || ex is HidPPDeviceErrorException { Error: HidPPDeviceError.Busy }
                     || ex is HidPPDeviceErrorException { Error: HidPPDeviceError.ResourceError }

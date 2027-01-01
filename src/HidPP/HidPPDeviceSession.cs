@@ -512,7 +512,9 @@ internal sealed class HidPPDeviceSession : Worker
                 }
                 catch (IOException ex)
                 {
-                    Context.TryStop();
+                    // An IOException would usually indicate a device is being dismounted, but it may be
+                    // recoverable, so the next write is free to try again after a resync.
+                    scope.indexContext.isResyncNeeded = true;
                     throw new LogitechException(innerException: ex);
                 }
                 catch (OperationCanceledException) when (timeoutCts.Token.IsCancellationRequested)
@@ -589,7 +591,16 @@ internal sealed class HidPPDeviceSession : Worker
             logger.LogDebug(logState, static (s, _) => $"--> {Convert.ToHexString(s.RawHidReport.Span)}");
         }
 
-        await hidContext.stream.WriteAsync(buffer, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await hidContext.stream.WriteAsync(buffer, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Unplugging a device mid-write can result in an OCE, even though no token was canceled. That's just how
+            // FileStream treats error 995 (ERROR_OPERATION_ABORTED). It should be an IOException, so we wrap it with one.
+            throw new IOException("The I/O operation was aborted by the platform.", ex);
+        }
     }
 
     static int WrapVlpPartNumber(int vlpPartNumber)
