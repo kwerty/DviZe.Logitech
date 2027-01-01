@@ -1,4 +1,4 @@
-# Supported devices
+# Supported Devices
 
 These are the devices DviZe.Logitech can enumerate and communicate with, whether plugged in, on bluetooth or behind a receiver.
 
@@ -264,7 +264,7 @@ Wireless headsets are listed by the PID of their dongle.
 If your audio device is not on this list, see [Not supported](#not-supported).
 
 | Type | Device | RGB Lighting | USB PID | Class
-| :-- | :-- | :-: | :-: | :-:
+| :-- | :-- | :-: | :-- | :-:
 | Headset | G431 | · | `0x0A9B` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG431Headset">](../src/Devices/Audio/LogitechG431Headset.cs)
 | Headset | G432 | · | `0x0A9C` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG432Headset">](../src/Devices/Audio/LogitechG432Headset.cs)
 | Headset | G433 | · | `0x0A6D` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG433Headset">](../src/Devices/Audio/LogitechG433Headset.cs)
@@ -273,18 +273,18 @@ If your audio device is not on this list, see [Not supported](#not-supported).
 | Headset | G633 | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A5C` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG633Headset">](../src/Devices/Audio/LogitechG633Headset.cs)
 | Headset | G633s | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A89` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG635Headset">](../src/Devices/Audio/LogitechG635Headset.cs)
 | Headset | G635 | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A89` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG635Headset">](../src/Devices/Audio/LogitechG635Headset.cs)
-| Headset | G733<br><sub>G733 K/DA</sub> | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AB5`<br>`0x0AFE`<br>`0x0B1F` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG733Headset">](../src/Devices/Audio/LogitechG733Headset.cs)
+| Headset | G733<br><sub>G733 K/DA</sub> | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AB5`, `0x0AFE`, `0x0B1F` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG733Headset">](../src/Devices/Audio/LogitechG733Headset.cs)
 | Headset | G933 | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A5B` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG933Headset">](../src/Devices/Audio/LogitechG933Headset.cs)
 | Headset | G933s | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A87` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG935Headset">](../src/Devices/Audio/LogitechG935Headset.cs)
 | Headset | G935 | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A87` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG935Headset">](../src/Devices/Audio/LogitechG935Headset.cs)
 | Headset | PRO Gaming Headset | · | `0x0AA7` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProGamingHeadset">](../src/Devices/Audio/LogitechProGamingHeadset.cs)
-| Headset | PRO X<br><sub>PRO X LOL, PRO X SE, PRO X SE Arena Edition</sub> | · | `0x0AAA`<br>`0x0B4E` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProXHeadset">](../src/Devices/Audio/LogitechProXHeadset.cs)
+| Headset | PRO X<br><sub>PRO X LOL, PRO X SE, PRO X SE Arena Edition</sub> | · | `0x0AAA`, `0x0B4E` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProXHeadset">](../src/Devices/Audio/LogitechProXHeadset.cs)
 | Headset | PRO X Wireless | · | `0x0ABA` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProXWirelessHeadset">](../src/Devices/Audio/LogitechProXWirelessHeadset.cs)
 | Speaker | G560 | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0A78` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG560Speaker">](../src/Devices/Audio/LogitechG560Speaker.cs)
 | Microphone | Yeti GX\* | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AFC` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiGxMicrophone">](../src/Devices/Audio/LogitechYetiGxMicrophone.cs)
-| Microphone | Yeti Nano | · | `0x0AB1`<br>`0x0ACF` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiNanoMicrophone">](../src/Devices/Audio/LogitechYetiNanoMicrophone.cs)
+| Microphone | Yeti Nano | · | `0x0AB1`, `0x0ACF` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiNanoMicrophone">](../src/Devices/Audio/LogitechYetiNanoMicrophone.cs)
 | Microphone | Yeti Orb | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AD5` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiOrbMicrophone">](../src/Devices/Audio/LogitechYetiOrbMicrophone.cs)
-| Microphone | Yeti X<br><sub>Yeti X WoW Edition</sub> | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AAF`<br>`0x0AC6`<br>`0x0AD1`<br>`0x0AD2` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiXMicrophone">](../src/Devices/Audio/LogitechYetiXMicrophone.cs)
+| Microphone | Yeti X<br><sub>Yeti X WoW Edition</sub> | <picture><img src="assets/tick.svg" align="absmiddle" alt="Yes"></picture> | `0x0AAF`, `0x0AC6`, `0x0AD1`, `0x0AD2` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechYetiXMicrophone">](../src/Devices/Audio/LogitechYetiXMicrophone.cs)
 
 \* Supports the per-key lighting feature for controlling individual LEDs, but this is not implemented.
 
@@ -293,11 +293,11 @@ If your audio device is not on this list, see [Not supported](#not-supported).
 The library knows a racing wheel when it sees one, accessories included (no small feat btw), but that's about it. Actually doing something with them would be a project in and of itself. For you though, not me 😂
 
 | Device | USB PID | Class
-| :-- | :-: | :-:
+| :-- | :-- | :-:
 | G29\* | `0xC24F` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG29Wheel">](../src/Devices/Racing/LogitechG29Wheel.cs)
 | G920\* | `0xC262` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG920Wheel">](../src/Devices/Racing/LogitechG920Wheel.cs)
-| G923\*<br><sub>PlayStation and Xbox versions</sub> | `0xC266`<br>`0xC26E` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG923Wheel">](../src/Devices/Racing/LogitechG923Wheel.cs)
-| PRO Racing Wheel | `0xC268`<br>`0xC272` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProRacingWheel">](../src/Devices/Racing/LogitechProRacingWheel.cs)
+| G923\*<br><sub>PlayStation and Xbox versions</sub> | `0xC266`, `0xC26E` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechG923Wheel">](../src/Devices/Racing/LogitechG923Wheel.cs)
+| PRO Racing Wheel | `0xC268`, `0xC272` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProRacingWheel">](../src/Devices/Racing/LogitechProRacingWheel.cs)
 | RS50<br><sub>RS50 - McLaren Racing</sub> | `0xC276` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechRs50Wheel">](../src/Devices/Racing/LogitechRs50Wheel.cs)
 
 \* Only recognized in PC mode, which G HUB switches it to each time it's connected.
