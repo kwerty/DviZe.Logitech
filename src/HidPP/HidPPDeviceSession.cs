@@ -247,9 +247,6 @@ internal sealed class HidPPDeviceSession : Worker
 
     public async Task<HidPPCommand> SendCommandAsync(HidPPCommand command, bool noResponseExpected, CancellationToken cancellationToken)
     {
-        // noResponseExpected: This should only be used when the device is not expected to respond,
-        // as errors will be missed, and it necessitates a resync before any future commands can be sent.
-
         using var scope = await EnterExclusiveScopeAsync(command.DeviceIndex, cancellationToken).ConfigureAwait(false);
         return await scope.SendCommandAsync(command, noResponseExpected, cancellationToken).ConfigureAwait(false);
     }
@@ -257,6 +254,9 @@ internal sealed class HidPPDeviceSession : Worker
     // All public SendCommandAsync methods pass through here, including those on the scope.
     async Task<HidPPCommand> SendCommandAsync(HidPPCommand command, Scope scope, bool noResponseExpected, CancellationToken cancellationToken)
     {
+        // noResponseExpected: This should only be used when the device is not expected to respond,
+        // as errors will be missed, and it necessitates a resync before any future commands can be sent.
+
         await ResyncIfNeededAsync(command.DeviceIndex, scope, cancellationToken).ConfigureAwait(false);
 
         if (command.FeatureIndex.Protocol == HidPPProtocol.Standard)
@@ -266,7 +266,7 @@ internal sealed class HidPPDeviceSession : Worker
             var hidContext = hidContexts.FirstOrDefault(x => x.usage.protocol == HidPPProtocol.Standard && x.hidDevice.OutputReportSize >= requiredReportSize)
                 ?? throw new NotSupportedException();
 
-            return await SendCommandAsyncCore(command, hidContext, scope, predicate: null, ignoreResponse: false, noResponseExpected, cancellationToken).ConfigureAwait(false);
+            return await SendCommandAsyncCore(command, hidContext, scope, predicate: null, noResponseExpected, cancellationToken).ConfigureAwait(false);
         }
         else if (command.FeatureIndex.Protocol == HidPPProtocol.Vlp)
         {
@@ -294,7 +294,7 @@ internal sealed class HidPPDeviceSession : Worker
                 var partArgs = remaining[..Math.Min(remaining.Length, partSize)].ToArray();
                 var part = new HidPPCommand(command.DeviceIndex, command.FeatureIndex, command.FunctionIndex, partArgs, vlpPartInfo);
 
-                var response = await SendCommandAsyncCore(part, hidContext, scope, predicate: null, ignoreResponse: false, noResponseExpected && isLastPart, ct).ConfigureAwait(false);
+                var response = await SendCommandAsyncCore(part, hidContext, scope, predicate: null, noResponseExpected && isLastPart, ct).ConfigureAwait(false);
                 ct = CancellationToken.None;
 
                 if (isLastPart)
@@ -316,9 +316,10 @@ internal sealed class HidPPDeviceSession : Worker
         // A command timing out does not necessarily mean its response won't arrive, just that the device is slower to
         // respond than usual. If a late response were to arrive after the next command was sent, it could be
         // misinterpreted as the response to that command. To avoid this, a timeout marks the device as needing a resync,
-        // which is performed here, before anything else is sent. The device is pinged with a unique id, and since devices
+        // which is performed here, before anything else is sent. The device is pinged with a unique ID, and since devices
         // typically process commands in order, a response indicates that it has moved on from the command that timed out.
-        // An additional 500ms delay allows for any response still in transit, or received but not yet processed.
+        // An additional 500ms delay is a hedge against the two responses arriving over different HID usages and being
+        // processed out of order. Not observed.
         //
         // The ping is always sent over HID++, even if the command that timed out was VLP. A device is expected to process
         // commands one at a time, whichever protocol they arrive over, so a response to any ping, regardless of protocol,
@@ -338,7 +339,7 @@ internal sealed class HidPPDeviceSession : Worker
 
             try
             {
-                _ = await SendCommandAsyncCore(pingCommand, hidContext, scope, response => response.Arguments[2] == pingCommand.Arguments[2], ignoreResponse: false, noResponseExpected: false, cancellationToken).ConfigureAwait(false);
+                _ = await SendCommandAsyncCore(pingCommand, hidContext, scope, response => response.Arguments[2] == pingCommand.Arguments[2], noResponseExpected: false, cancellationToken).ConfigureAwait(false);
             }
             catch (HidPPDeviceErrorException ex) when (ex.Error == HidPPDeviceError.InvalidSubId)
             {
@@ -360,7 +361,7 @@ internal sealed class HidPPDeviceSession : Worker
         }
     }
 
-    async Task<HidPPCommand> SendCommandAsyncCore(HidPPCommand command, HidContext hidContext, Scope scope, Func<HidPPCommand, bool> predicate, bool ignoreResponse, bool noResponseExpected, CancellationToken cancellationToken)
+    async Task<HidPPCommand> SendCommandAsyncCore(HidPPCommand command, HidContext hidContext, Scope scope, Func<HidPPCommand, bool> predicate, bool noResponseExpected, CancellationToken cancellationToken)
     {
         // Where the caller's cancellation token may be honored:
         // - Before writing: yes, as nothing is sent yet.
@@ -368,18 +369,6 @@ internal sealed class HidPPDeviceSession : Worker
         // - Waiting to retry a busy command: yes, as the device refused the command, so it's as if nothing was sent.
 
         ObjectDisposedException.ThrowIf(scope.disposed, scope);
-
-        var effectiveCommand = command;
-
-        // When plugged in or connected over bluetooth, some devices take requests at device index 0 where the spec
-        // has 0xFF (the G500). For these devices LogitechDeviceQuirks.DeviceItselfAtIndexZero is used to reindex
-        // requests to 0.
-        if (command.FeatureIndex.Protocol == HidPPProtocol.Standard
-            && command.DeviceIndex == LogitechDeviceIndex.Root
-            && quirks.GetValueOrDefault(LogitechDeviceIndex.Root).HasFlag(LogitechDeviceQuirks.DeviceItselfAtIndexZero))
-        {
-            effectiveCommand = new HidPPCommand(LogitechDeviceIndex.FromWireValue(0), command.FeatureIndex, command.FunctionIndex, command.Arguments);
-        }
 
         LogitechException.ThrowIf(Context.StoppingToken.IsCancellationRequested);
 
@@ -392,48 +381,6 @@ internal sealed class HidPPDeviceSession : Worker
             var attempt = 0;
             while (true)
             {
-                var buffer = new byte[hidContext.hidDevice.OutputReportSize];
-                buffer[0] = (byte)hidContext.usage;
-                buffer[1] = (byte)effectiveCommand.DeviceIndex;
-                buffer[2] = (byte)effectiveCommand.FeatureIndex;
-                buffer[3] = effectiveCommand.FunctionIndex;
-
-                int payloadIdx;
-                if (effectiveCommand.FeatureIndex.Protocol == HidPPProtocol.Standard)
-                {
-                    payloadIdx = 4;
-                }
-                else if (effectiveCommand.FeatureIndex.Protocol == HidPPProtocol.Vlp)
-                {
-                    buffer[4] = (byte)effectiveCommand.VlpPartInfo.Value;
-                    payloadIdx = 5;
-                }
-                else
-                {
-                    throw new NotImplementedException();
-                }
-
-                effectiveCommand.Arguments.CopyTo(buffer, payloadIdx);
-
-                if (logger.IsEnabled(LogLevel.Debug))
-                {
-                    var logState = new HidPPDeviceLogState.DataTransferred
-                    {
-                        DeviceInstanceId = deviceContext.InstanceId,
-                        HidProductId = deviceContext.HidProductId,
-                        HidContainerId = deviceContext.HidContainerId,
-                        Usage = hidContext.usage,
-                        WasSent = true,
-                        DeviceIndex = (int)effectiveCommand.DeviceIndex,
-                        FeatureIndex = (int)effectiveCommand.FeatureIndex,
-                        FunctionIndex = effectiveCommand.FunctionIndex,
-                        VlpPartInfo = (byte?)effectiveCommand.VlpPartInfo,
-                        Payload = buffer.AsMemory(payloadIdx),
-                        RawHidReport = buffer,
-                    };
-                    logger.LogDebug(logState, static (s, _) => $"--> {Convert.ToHexString(s.RawHidReport.Span)}");
-                }
-
                 var payload = new List<byte>();
                 var partsReceived = 0;
                 var responseSource = new TaskCompletionSource<HidPPCommand>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -491,12 +438,7 @@ internal sealed class HidPPDeviceSession : Worker
 
                 try
                 {
-                    await hidContext.stream.WriteAsync(buffer, linkedTimeoutCts.Token).ConfigureAwait(false);
-
-                    if (ignoreResponse)
-                    {
-                        return default;
-                    }
+                    await WriteCommandAsync(command, hidContext, linkedTimeoutCts.Token).ConfigureAwait(false);
 
                     if (noResponseExpected)
                     {
@@ -507,8 +449,52 @@ internal sealed class HidPPDeviceSession : Worker
 
                     if (quirks.GetValueOrDefault(LogitechDeviceIndex.Root).HasFlag(LogitechDeviceQuirks.RespondsOnNextTurn))
                     {
-                        var pingCommand = new HidPPCommand(command.DeviceIndex, HidPPConstants.RootFeatureIndex, fxnPing, argumentCount: 3);
-                        _ = await SendCommandAsyncCore(pingCommand, hidContexts.First(), scope, predicate: null, ignoreResponse: true, noResponseExpected: false, CancellationToken.None).ConfigureAwait(false);
+                        // Some devices can get into a state where they don't respond to a command until they're sent another.
+                        // This manifests as repeated timeouts, no matter how large you set HidPPOptions.DeviceResponseTimeout.
+                        // The fix is to give the device something else to get stuck on. A ping is ideal for this, since it
+                        // carries a unique ID and has no side effects. So after every command, we send a ping. Either the
+                        // device responds to the command, and we're all good, or it skips straight to the ping (with our ID),
+                        // which means a response to the command isn't coming, and we send the command again.
+
+                        var pingId = ++scope.indexContext.prevPingId;
+                        var pingCommand = new HidPPCommand(command.DeviceIndex, HidPPConstants.RootFeatureIndex, fxnPing, [0, 0, pingId]);
+
+                        var pingResponseSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        using var pingRegistration = SubscribeToCommandsCore(candidate =>
+                        {
+                            if (candidate.DeviceIndex == pingCommand.DeviceIndex
+                                && candidate.FeatureIndex == pingCommand.FeatureIndex
+                                && candidate.FunctionIndex == pingCommand.FunctionIndex
+                                && candidate.Arguments[2] == pingId)
+                            {
+                                pingResponseSource.TrySetResult();
+                            }
+                        });
+
+                        await WriteCommandAsync(pingCommand, hidContexts.First(), linkedTimeoutCts.Token).ConfigureAwait(false);
+
+                        // Wait for the device to respond to either the command or the ping, whichever comes first.
+                        await Task.WhenAny(responseSource.Task, pingResponseSource.Task).WaitAsync(linkedTimeoutCts.Token).ConfigureAwait(false);
+
+                        // Devices typically process commands in order, so a response to the ping indicates that the device has
+                        // moved on from the command, and won't be responding to it. The exception would be if the two responses
+                        // were to arrive over different HID usages, as the ping's could then be processed first, and we'd send
+                        // the command again even though the device had already responded to it. That's usually harmless, but the
+                        // next command could pick up the extra response as its own. This has not been observed in testing, but
+                        // if it did happen, the fix would be to wait a little longer for the response, as the resync does.
+                        //await Task.WhenAny(responseSource.Task, Task.Delay(500)).ConfigureAwait(false);
+
+                        if (!responseSource.Task.IsCompleted)
+                        {
+                            logger.LogDebug(defaultLogState, static (_, _) => "Response lost. Sending again.");
+
+                            // The device responded to the ping, not the command. So we send them both again. If the response is
+                            // lost again, we give up and let the command time out. Note that just because a response was lost,
+                            // it doesn't mean the device didn't act on the command, so it may end up processing the same
+                            // command twice.
+                            await WriteCommandAsync(command, hidContext, linkedTimeoutCts.Token).ConfigureAwait(false);
+                            await WriteCommandAsync(pingCommand, hidContexts.First(), linkedTimeoutCts.Token).ConfigureAwait(false);
+                        }
                     }
 
                     return await responseSource.Task.WaitAsync(linkedTimeoutCts.Token).ConfigureAwait(false);
@@ -540,6 +526,70 @@ internal sealed class HidPPDeviceSession : Worker
         {
             throw new LogitechException();
         }
+        catch (ObjectDisposedException) when (Context.StoppingToken.IsCancellationRequested)
+        {
+            // Context.StoppingToken was triggered after we checked it, but before the write.
+            throw new LogitechException();
+        }
+    }
+
+    async Task WriteCommandAsync(HidPPCommand command, HidContext hidContext, CancellationToken cancellationToken)
+    {
+        var effectiveCommand = command;
+
+        // When plugged in or connected over bluetooth, some devices take requests at device index 0 where the spec
+        // has 0xFF (the G500). For these devices LogitechDeviceQuirks.DeviceItselfAtIndexZero is used to reindex
+        // requests to 0.
+        if (command.FeatureIndex.Protocol == HidPPProtocol.Standard
+            && command.DeviceIndex == LogitechDeviceIndex.Root
+            && quirks.GetValueOrDefault(LogitechDeviceIndex.Root).HasFlag(LogitechDeviceQuirks.DeviceItselfAtIndexZero))
+        {
+            effectiveCommand = new HidPPCommand(LogitechDeviceIndex.FromWireValue(0), command.FeatureIndex, command.FunctionIndex, command.Arguments);
+        }
+
+        var buffer = new byte[hidContext.hidDevice.OutputReportSize];
+        buffer[0] = (byte)hidContext.usage;
+        buffer[1] = (byte)effectiveCommand.DeviceIndex;
+        buffer[2] = (byte)effectiveCommand.FeatureIndex;
+        buffer[3] = effectiveCommand.FunctionIndex;
+
+        int payloadIdx;
+        if (effectiveCommand.FeatureIndex.Protocol == HidPPProtocol.Standard)
+        {
+            payloadIdx = 4;
+        }
+        else if (effectiveCommand.FeatureIndex.Protocol == HidPPProtocol.Vlp)
+        {
+            buffer[4] = (byte)effectiveCommand.VlpPartInfo.Value;
+            payloadIdx = 5;
+        }
+        else
+        {
+            throw new NotImplementedException();
+        }
+
+        effectiveCommand.Arguments.CopyTo(buffer, payloadIdx);
+
+        if (logger.IsEnabled(LogLevel.Debug))
+        {
+            var logState = new HidPPDeviceLogState.DataTransferred
+            {
+                DeviceInstanceId = deviceContext.InstanceId,
+                HidProductId = deviceContext.HidProductId,
+                HidContainerId = deviceContext.HidContainerId,
+                Usage = hidContext.usage,
+                WasSent = true,
+                DeviceIndex = (int)effectiveCommand.DeviceIndex,
+                FeatureIndex = (int)effectiveCommand.FeatureIndex,
+                FunctionIndex = effectiveCommand.FunctionIndex,
+                VlpPartInfo = (byte?)effectiveCommand.VlpPartInfo,
+                Payload = buffer.AsMemory(payloadIdx),
+                RawHidReport = buffer,
+            };
+            logger.LogDebug(logState, static (s, _) => $"--> {Convert.ToHexString(s.RawHidReport.Span)}");
+        }
+
+        await hidContext.stream.WriteAsync(buffer, cancellationToken).ConfigureAwait(false);
     }
 
     static int WrapVlpPartNumber(int vlpPartNumber)

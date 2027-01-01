@@ -362,6 +362,7 @@ internal abstract class LogitechDeviceDescriptor
             DeviceType = LogitechDeviceType.Mouse,
             HidProductIds = [0xC092, 0xC09D],
             RgbEffectTable = LogitechG203LightsyncMouse.RgbEffectTable,
+            Quirks = LogitechDeviceQuirks.RespondsOnNextTurn, // Model specific; don't copy this line.
             Factory = static (ctx, opts, loggerFactory) => new(ctx, opts, loggerFactory),
         });
 
@@ -372,6 +373,7 @@ internal abstract class LogitechDeviceDescriptor
             HidProductIds = [0xC092],
             ExtendedModelIds = [1, 3, 5, 6, 7, 9],
             RgbEffectTable = LogitechG203LightsyncMouse.RgbEffectTable,
+            Quirks = LogitechDeviceQuirks.RespondsOnNextTurn, // Model specific; don't copy this line.
             Factory = static (ctx, opts, loggerFactory) => new(ctx, opts, loggerFactory),
         });
 
@@ -382,6 +384,7 @@ internal abstract class LogitechDeviceDescriptor
             HidProductIds = [0xC09D],
             ExtendedModelIds = [1, 3, 5, 9],
             RgbEffectTable = LogitechG203LightsyncMouse.RgbEffectTable,
+            Quirks = LogitechDeviceQuirks.RespondsOnNextTurn, // Model specific; don't copy this line.
             Factory = static (ctx, opts, loggerFactory) => new(ctx, opts, loggerFactory),
         });
 

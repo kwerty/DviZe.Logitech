@@ -18,7 +18,7 @@ public enum LogitechDeviceQuirks
     EffectSyncPrimaryAndLogoSwapped = 1 << 1,
 
     /// <summary>
-    /// The device may start responding one command behind. A discarded ping after each send keeps things moving.
+    /// The device may start responding one command behind. A ping after each send keeps things moving.
     /// </summary>
     /// <remarks>Where the device is a receiver, its paired devices are covered too.</remarks>
     RespondsOnNextTurn = 1 << 2,
