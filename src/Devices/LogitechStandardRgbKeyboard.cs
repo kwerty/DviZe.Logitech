@@ -55,8 +55,7 @@ public class LogitechStandardRgbKeyboard : LogitechStandardRgbDevice, ILogitechR
 
             if (disableKeysFeature is IHidPPDisableKeysV3Feature)
             {
-                controlListFeature = await deviceContext.HidPPDevice.GetFeatureAsync<IHidPPControlListFeature>(deviceContext.HidPPDeviceIndex, startingContext.CancellationToken).ConfigureAwait(false)
-                    ?? throw new NotImplementedException("Misconfigured descriptor. DisableKeysV3 (0x4523) requires ControlList (0x1B10).");
+                controlListFeature = await deviceContext.HidPPDevice.GetFeatureAsync<IHidPPControlListFeature>(deviceContext.HidPPDeviceIndex, startingContext.CancellationToken).ConfigureAwait(false);
 
                 keyboardLayout = keyboardLayout.WithControlIndexes(controlListFeature.ControlIndexes);
             }

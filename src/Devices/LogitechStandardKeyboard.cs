@@ -51,8 +51,7 @@ public class LogitechStandardKeyboard : LogitechStandardDevice, ILogitechKeyboar
             if (disableKeysFeature is IHidPPDisableKeysV3Feature
                 && keyboardLayout != null)
             {
-                controlListFeature = await deviceContext.HidPPDevice.GetFeatureAsync<IHidPPControlListFeature>(deviceContext.HidPPDeviceIndex, startingContext.CancellationToken).ConfigureAwait(false)
-                    ?? throw new NotImplementedException("Misconfigured descriptor. DisableKeysV3 (0x4523) requires ControlList (0x1B10).");
+                controlListFeature = await deviceContext.HidPPDevice.GetFeatureAsync<IHidPPControlListFeature>(deviceContext.HidPPDeviceIndex, startingContext.CancellationToken).ConfigureAwait(false);
 
                 keyboardLayout = keyboardLayout.WithControlIndexes(controlListFeature.ControlIndexes);
             }
