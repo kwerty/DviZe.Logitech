@@ -329,17 +329,16 @@ internal sealed class HidPPDeviceSession : Worker
 
         if (scope.indexContext.isResyncNeeded)
         {
-            var pingCommand = new HidPPCommand(deviceIndex, HidPPConstants.RootFeatureIndex, fxnPing, argumentCount: 3);
-            // Unused arguments: bytes 0-1.
-            pingCommand.Arguments[2] = ++scope.indexContext.prevPingId;
+            var pingId = ++scope.indexContext.prevPingId;
+            var pingCommand = new HidPPCommand(deviceIndex, HidPPConstants.RootFeatureIndex, fxnPing, [0, 0, pingId]);
 
             // Select the smallest HID++ usage (hidContexts is sorted by protocol, then size).
             // Assumes every device has at least one.
-            var hidContext = hidContexts.First();
+            var pingHidContext = hidContexts.First();
 
             try
             {
-                _ = await SendCommandAsyncCore(pingCommand, hidContext, scope, response => response.Arguments[2] == pingCommand.Arguments[2], noResponseExpected: false, cancellationToken).ConfigureAwait(false);
+                _ = await SendCommandAsyncCore(pingCommand, pingHidContext, scope, response => response.Arguments[2] == pingId, noResponseExpected: false, cancellationToken).ConfigureAwait(false);
             }
             catch (HidPPDeviceErrorException ex) when (ex.Error == HidPPDeviceError.InvalidSubId)
             {
@@ -459,6 +458,10 @@ internal sealed class HidPPDeviceSession : Worker
                         var pingId = ++scope.indexContext.prevPingId;
                         var pingCommand = new HidPPCommand(command.DeviceIndex, HidPPConstants.RootFeatureIndex, fxnPing, [0, 0, pingId]);
 
+                        // Select the smallest HID++ usage (hidContexts is sorted by protocol, then size).
+                        // Assumes every device has at least one.
+                        var pingHidContext = hidContexts.First();
+
                         var pingResponseSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                         using var pingRegistration = SubscribeToCommandsCore(candidate =>
                         {
@@ -471,7 +474,7 @@ internal sealed class HidPPDeviceSession : Worker
                             }
                         });
 
-                        await WriteCommandAsync(pingCommand, hidContexts.First(), linkedTimeoutCts.Token).ConfigureAwait(false);
+                        await WriteCommandAsync(pingCommand, pingHidContext, linkedTimeoutCts.Token).ConfigureAwait(false);
 
                         // Wait for the device to respond to either the command or the ping, whichever comes first.
                         await Task.WhenAny(responseSource.Task, pingResponseSource.Task).WaitAsync(linkedTimeoutCts.Token).ConfigureAwait(false);
@@ -493,7 +496,7 @@ internal sealed class HidPPDeviceSession : Worker
                             // it doesn't mean the device didn't act on the command, so it may end up processing the same
                             // command twice.
                             await WriteCommandAsync(command, hidContext, linkedTimeoutCts.Token).ConfigureAwait(false);
-                            await WriteCommandAsync(pingCommand, hidContexts.First(), linkedTimeoutCts.Token).ConfigureAwait(false);
+                            await WriteCommandAsync(pingCommand, pingHidContext, linkedTimeoutCts.Token).ConfigureAwait(false);
                         }
                     }
 
