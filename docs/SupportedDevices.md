@@ -300,11 +300,11 @@ The library knows a racing wheel when it sees one, accessories included (no smal
 | PRO Racing Wheel | `0xC268`, `0xC272` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechProRacingWheel">](../src/Devices/Racing/LogitechProRacingWheel.cs)
 | RS50<br><sub>RS50 - McLaren Racing</sub> | `0xC276` | [<img src="assets/link.svg" align="absmiddle" alt="LogitechRs50Wheel">](../src/Devices/Racing/LogitechRs50Wheel.cs)
 
-\* Only recognized in PC mode, which G HUB switches it to each time it's connected.
+\* Only recognized in [PC mode](KnownLimitations.md#some-racing-wheels-must-first-be-switched-to-pc-mode-by-ghub).
 
 ### Racing accessories
 
-The *PRO Racing Wheel* and *RS50* act like a receiver: each accessory shows up as a device of its own. Those with a USB PID can also plug straight into a PC.
+The PRO Racing Wheel and RS50 act like a receiver: each accessory shows up as a device of its own. Those with a USB PID can also plug straight into a PC.
 
 | Type | Device | USB PID | Class
 | :-- | :-- | :-: | :-:
@@ -336,7 +336,7 @@ These don't get any device-specific functionality. The machinery is in place for
 | Programmable Controller | MX Creative Keypad | · | `0xC354` | · | · | [<img src="assets/link.svg" align="absmiddle" alt="LogitechMxCreativeKeypad">](../src/Devices/Other/LogitechMxCreativeKeypad.cs)
 | Programmable Controller | MX Keypad | · | `0xC354` | · | · | [<img src="assets/link.svg" align="absmiddle" alt="LogitechMxCreativeKeypad">](../src/Devices/Other/LogitechMxCreativeKeypad.cs)
 
-\* Support for controlling the main illumination light is not implemented. Neither is the per-key lighting feature for controlling individual LEDs on the *Litra Beam LX*.
+\* Support for controlling the main illumination light is not implemented. Neither is the per-key lighting feature for controlling individual LEDs on the Litra Beam LX.
 
 ## Not supported
 

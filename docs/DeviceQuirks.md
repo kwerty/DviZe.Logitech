@@ -25,7 +25,7 @@ When plugged in or connected over bluetooth, these devices are reached at device
 The library translates between the two indexes when sending and receiving commands.
 
 | Device | USB PID | Remarks
-| :-- | :-: | :--
+| :-- | :-- | :--
 | G500 | `0xC068` | Unconfirmed.<br>Reported in [Solaar #3139](https://github.com/pwr-Solaar/Solaar/issues/3139).
 
 ## EffectSyncPrimaryAndLogoSwapped
@@ -48,4 +48,5 @@ The library sends a ping after every command to keep things moving.
 | Device | USB PID | Remarks
 | :-- | :-- | :--
 | G203 Lightsync | `0xC092`, `0xC09D` | Trivial to reproduce by moving the mouse vigorously while sending it commands.<br>The G203 Lightsync and G102 Lightsync share PIDs, so both models are presumed to have the same quirk.
+| PRO X2 Rapid | `0xC364` | Suspected only, so not applied by default.
 | Unifying Receiver | `0xC52B` | Unable to reproduce on the Nordic variant (firmware 12.01 and 12.11), may only affect the Texas Instruments variant.
