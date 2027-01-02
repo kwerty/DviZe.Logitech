@@ -22,13 +22,15 @@ Not every device does this, but if your app targets multiple devices, it's best 
 
 ## Setting a device's lighting makes your app responsible for power saving
 
-The library holds control of a device's lighting from your first lighting operation until the device dismounts, unless you've set a different [`LogitechOptions.LightingSessionReleasePolicy`](../src/LogitechOptions.cs).
+Your app takes control of a device's lighting with its first lighting operation, or when it subscribes to idle events, and by default keeps it until the device dismounts. On wireless devices with power saving, saving power is then up to your app.
 
-On wireless devices with power saving, use `SubscribeToIdleEventsAsync` to know when the device is idle. You can then dim the lighting by setting darker colors, or put the device to sleep with `SleepAsync`. If your app does neither, the lighting stays on even when nobody's using the device, draining the battery.
+`SubscribeToIdleEventsAsync` tells you when the device goes idle. While it's idle, dim the lighting by setting darker colors, or put the device to sleep with `SleepAsync`. If your app does neither, the lighting stays on and drains the battery faster.
 
-## Some old mice hand over their DPI light too
+[`LogitechOptions.LightingSessionReleasePolicy`](../src/LogitechOptions.cs) lets you give control back sooner, after a period with no lighting operations.
 
-The G502 Proteus Core (and possibly one or two other mice) uses a very old lighting feature, where taking control of its logo LED means taking control of the DPI light too. Unfortunately, keeping it in step with the current DPI would mean taking over the mouse's DPI entirely, button presses and all, which itself requires [switching the device to host mode](#a-devices-onboard-profile-can-override-your-app). At that point, it's no longer something a lighting abstraction should reasonably be expected to cover.
+## Some old mice hand over their DPI LED too
+
+The G502 Proteus Core (and possibly one or two other mice) uses a very old lighting feature, where taking control of its logo LED means taking control of the DPI LED too. Unfortunately, keeping it in step with the current DPI would mean taking over the mouse's DPI entirely, button presses and all, which itself requires [switching the device to host mode](#a-devices-onboard-profile-can-override-your-app). At that point, it's no longer something a lighting abstraction should reasonably be expected to cover.
 
 ## A device's onboard profile can override your app
 
@@ -40,7 +42,7 @@ You can switch to host mode with `SetProfileModeAsync`, but the library leaves t
 
 A device needs time to process each command, and responds with [`Busy`](../src/HidPP/HidPPDeviceError.cs) if it's still working on the last one. The library retries twice (assuming the default [`HidPPOptions.DeviceBusyRetryPolicy`](../src/HidPP/HidPPOptions.cs)), then gives up and throws [`HidPPDeviceErrorException`](../src/HidPP/HidPPException.cs) if the device is still busy.
 
-You're only likely to run up against this if you're animating a keyboard frame by frame without throttling. The library leaves that to you, as only your app knows which frames it can skip.
+You're only likely to run up against this if you're running your own lighting animations without throttling. The library leaves that to you, as only your app knows which frames it can skip.
 
 ## Other software can interfere with your app
 

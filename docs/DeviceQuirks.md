@@ -43,7 +43,7 @@ The library swaps them back, both in the events it receives and the corrections 
 
 These devices may start responding one command behind, manifesting in repeated timeouts despite a generous [`HidPPOptions.DeviceResponseTimeout`](../src/HidPP/HidPPOptions.cs).
 
-The library sends a ping after every command to keep things moving.
+The library sends a ping after every command, so the device gets stuck on that instead. This works great and eliminates the timeouts, but in rare cases, a response can get lost. When that happens, the library retries the command. There's no way to know whether the device acted on the original, so it could end up acting on both. The pings also slow commands down a little, but you're only likely to notice if you're running your own lighting animations.
 
 | Device | USB PID | Remarks
 | :-- | :-- | :--

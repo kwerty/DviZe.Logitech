@@ -39,7 +39,7 @@ public sealed class HidPPEnumerator : IHidPPEnumerator
         subscriptionRunner = new Runner<HidPPSubscriptionWorker>(loggerFactory);
     }
 
-    public async Task<IDisposable> SubscribeAsync(Action<HidPPEvent> callback, CancellationToken cancellationToken)
+    public async Task<IDisposable> SubscribeAsync(Action<HidPPEvent> callback, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(callback, nameof(callback));
 
